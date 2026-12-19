@@ -243,36 +243,87 @@
     });
   });
 
-  /* ---------- hero: mouse parallax + RGB split on the name ---------- */
+  /* ---------- hero: grid spotlight, card tilt, live signal ---------- */
   const hero = $('#home');
-  const heroVisual = $('#heroVisual');
-  const nameEl = $('#name');
-  let tx = 0, ty = 0, cx = 0, cy = 0, split = 0;
+  const sigCard = $('#sigCard');
+  let hx = innerWidth * 0.5, hy = 300, lastMove = -1e9;
   hero.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
     const r = hero.getBoundingClientRect();
-    tx = ((e.clientX - r.left) / r.width) * 2 - 1;
-    ty = ((e.clientY - r.top) / r.height) * 2 - 1;
-    split = clamp(split + (e.movementX || 0) * 0.22, -11, 11);
+    hx = e.clientX; hy = e.clientY - r.top; lastMove = performance.now();
+    sigCard.style.setProperty('--px', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+    sigCard.style.setProperty('--py', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
   });
-  hero.addEventListener('pointerleave', () => { tx = 0; ty = 0; });
+  hero.addEventListener('pointerleave', () => { sigCard.style.setProperty('--px', 0); sigCard.style.setProperty('--py', 0); });
 
-  /* click the photo: shutter + refocus */
-  const frame = $('#frame');
-  const af = $('#af');
-  const afState = $('#afState');
-  function setAfState(txt, locked) {
-    afState.textContent = txt;
-    afState.classList.toggle('locked', !!locked);
+  const sig = $('#sig');
+  const hctx = sig.getContext('2d');
+  const tabs = $$('.sc-tabs button');
+  const tws = $$('.tagline .tw');
+  const sigNote = $('#sigNote');
+  const NOTES = ['NOISE SETTLING INTO SIGNAL', 'AMPLITUDE RISING', 'CLEAN DIGITAL OUTPUT'];
+  let HW = 0, HH = 0, mode = 0, prevMode = 0, mix = 1, modeStart = performance.now(), heroVisible = true, lastT = 0, auto;
+  function sizeSig() {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    const r = sig.getBoundingClientRect();
+    HW = r.width; HH = r.height; sig.width = HW * d; sig.height = HH * d; hctx.setTransform(d, 0, 0, d, 0, 0);
   }
-  setTimeout(() => setAfState('LOCKED', true), 3400);
-  frame.addEventListener('click', () => {
-    shutter();
-    setAfState('FOCUSING', false);
-    af.classList.remove('again');
-    void af.offsetWidth;
-    af.classList.add('again');
-    setTimeout(() => setAfState('LOCKED', true), 1100);
-  });
+  sizeSig(); addEventListener('resize', sizeSig);
+  new IntersectionObserver(es => { heroVisible = es[0].isIntersecting; }).observe(hero);
+
+  function wave(m, x, t, age) {
+    const a = HH * 0.3, k = x * Math.PI * 2 * 3.2, ph = t * 0.0035;
+    if (m === 0) {
+      const settle = Math.min(1, age / 2600);
+      const n = (Math.sin(x * 97 + t * 0.021) + Math.sin(x * 53 - t * 0.017) * 0.8 + Math.sin(x * 191 + t * 0.03) * 0.5) / 2.3;
+      return Math.sin(k - ph) * a * 0.8 + n * a * 0.55 * (1 - settle * 0.92);
+    }
+    if (m === 1) return Math.sin(k - ph) * a * (0.12 + 0.95 * x);
+    const th = k - ph;
+    return (Math.sin(th) + Math.sin(3 * th) / 3 + Math.sin(5 * th) / 5 + Math.sin(7 * th) / 7) * a * 0.78;
+  }
+  function drawSig(t) {
+    const dt = lastT ? t - lastT : 16; lastT = t;
+    mix = Math.min(1, mix + dt / 700);
+    const e = mix < 1 ? mix * mix * (3 - 2 * mix) : 1;
+    const age = t - modeStart;
+    hctx.globalCompositeOperation = 'destination-out';
+    hctx.fillStyle = 'rgba(0,0,0,.27)'; hctx.fillRect(0, 0, HW, HH);
+    hctx.globalCompositeOperation = 'source-over';
+    hctx.beginPath();
+    for (let x = 0; x <= HW; x += 3) {
+      const nx = x / HW;
+      const y = HH / 2 - lerp(wave(prevMode, nx, t, 99999), wave(mode, nx, t, age), e);
+      x === 0 ? hctx.moveTo(x, y) : hctx.lineTo(x, y);
+    }
+    hctx.shadowColor = 'rgba(125,211,252,.9)'; hctx.shadowBlur = 12;
+    hctx.strokeStyle = '#7dd3fc'; hctx.lineWidth = 2.2; hctx.stroke();
+    hctx.shadowBlur = 0;
+  }
+  function setMode(m) {
+    if (m === mode) return;
+    prevMode = mode; mode = m; mix = 0; modeStart = performance.now();
+    tabs.forEach((t, i) => t.classList.remove('on'));
+    void sigCard.offsetWidth;
+    tabs[m].classList.add('on');
+    tws.forEach((w, i) => w.classList.toggle('lit', i === m));
+    sigNote.textContent = NOTES[m];
+  }
+  const startAuto = () => { clearInterval(auto); if (!reduce) auto = setInterval(() => setMode((mode + 1) % 3), 3800); };
+  tabs.forEach((t, i) => t.addEventListener('click', () => { setMode(i); startAuto(); }));
+  startAuto();
+  if (reduce) { mode = 2; sigNote.textContent = NOTES[2]; drawSig(1000); }
+
+  function heroLoop(t) {
+    if (!heroVisible) return;
+    if (t - lastMove > 2600) {                       // no cursor: let the grid light drift
+      hx = innerWidth * (0.5 + 0.34 * Math.sin(t * 0.0004));
+      hy = 320 + 130 * Math.sin(t * 0.0007 + 1);
+    }
+    hero.style.setProperty('--hx', hx.toFixed(0) + 'px');
+    hero.style.setProperty('--hy', hy.toFixed(0) + 'px');
+    if (!reduce) drawSig(t);
+  }
 
   /* =========================================================
      BACKGROUND: signal network
@@ -507,8 +558,10 @@
   });
   $('#egg').addEventListener('click', goal);
 
-  /* ---------- protect the photo & logo from right-click saving only ---------- */
-  document.addEventListener('contextmenu', e => { if (e.target.tagName === 'IMG') e.preventDefault(); });
+  /* ---------- no right-click, no text selection, no copy/drag ---------- */
+  ['contextmenu', 'selectstart', 'dragstart', 'copy', 'cut'].forEach(ev =>
+    document.addEventListener(ev, e => e.preventDefault()));
+
 
   /* =========================================================
      MASTER LOOP
@@ -526,14 +579,8 @@
       dot.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
     }
 
-    // hero parallax + RGB split
-    cx = lerp(cx, tx, 0.07); cy = lerp(cy, ty, 0.07);
-    split *= 0.9;
-    if (!reduce) {
-      heroVisual.style.setProperty('--tx', cx.toFixed(3));
-      heroVisual.style.setProperty('--ty', cy.toFixed(3));
-      nameEl.style.setProperty('--rx', split.toFixed(2));
-    }
+    // hero
+    heroLoop(t);
 
     // marquee
     if (!reduce) {
@@ -554,8 +601,3 @@
   requestAnimationFrame(loop);
   if (reduce) { drawBg(); }
 })();
-
-
-document.addEventListener('contextmenu', function(e) {
-  e.preventDefault();
-});

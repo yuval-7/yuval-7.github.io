@@ -85,7 +85,7 @@
         <span class="line l1"><span class="word" data-split>Yuval</span></span>
         <span class="line l2"><span class="word" data-split>Verma</span></span>
       </h1>
-      <p class="tagline reveal" style="--d:2"><span class="tw">Learn</span> <b>•</b> <span class="tw">Grow</span> <b>•</b> <span class="tw">Build</span></p>
+      <p class="tagline reveal" style="--d:2"><span class="tw lit">Learn</span> <b>•</b> <span class="tw">Grow</span> <b>•</b> <span class="tw">Build</span></p>
       <p class="intro reveal" style="--d:3">An Electronics and Communication Engineering fresher exploring technology, coding and everything in between.</p>
       <div class="actions reveal" style="--d:4">
         <a class="button primary" href="#projects" data-magnetic><span>View Projects</span></a>
@@ -98,34 +98,20 @@
       </div>
     </div>
 
-    <div class="hero-visual" id="heroVisual">
-      <div class="orbit" id="orbit" aria-hidden="true">
-        <svg viewBox="0 0 600 600" class="orbit-svg">
-          <defs>
-            <path id="orbitPath" d="M300,300 m-262,0 a262,262 0 1,1 524,0 a262,262 0 1,1 -524,0"/>
-            <linearGradient id="og" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
-          </defs>
-          <circle cx="300" cy="300" r="290" class="orbit-dash"/>
-          <text class="orbit-text" fill="url(#og)"><textPath href="#orbitPath" startOffset="0">LEARN • GROW • BUILD • LEARN • GROW • BUILD • LEARN • GROW • BUILD • LEARN • GROW • BUILD •</textPath></text>
-        </svg>
-      </div>
-
-      <div class="chip chip-a" aria-hidden="true">B.E. — ECE</div>
-      <div class="chip chip-b" aria-hidden="true">Thapar Institute</div>
-
-      <div class="frame" id="frame">
-        <img class="profile-photo" src="profile.jpg" alt="Yuval Verma" width="900" height="1200" fetchpriority="high">
-        <div class="frame-shade"></div>
-        <div class="vf" aria-hidden="true">
-          <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
-          <span class="af" id="af"></span>
-          <span class="hud hud-tl">ISO 100</span>
-          <span class="hud hud-tc">f/1.8</span>
-          <span class="hud hud-tr">1/250</span>
-          <span class="hud hud-bl"><u></u>AF-S</span>
-          <span class="hud hud-br" id="afState">FOCUSING</span>
-          <div class="meter"><span>-2</span><span>-1</span><span>0</span><span>+1</span><span>+2</span><em id="meterDot"></em></div>
+    <div class="scope-wrap reveal" style="--d:3">
+      <div class="scope-card" id="sigCard">
+        <div class="sc-top"><span>SIGNAL</span><span class="sc-live"><u></u>LIVE</span></div>
+        <div class="sc-screen">
+          <canvas id="sig" aria-hidden="true"></canvas>
+          <span class="sc-note" id="sigNote">NOISE SETTLING INTO SIGNAL</span>
+          <span class="sc-ch">CH1</span>
         </div>
+        <div class="sc-tabs" role="tablist" aria-label="Signal mode">
+          <button type="button" class="on" data-mode="0" role="tab">Learn</button>
+          <button type="button" data-mode="1" role="tab">Grow</button>
+          <button type="button" data-mode="2" role="tab">Build</button>
+        </div>
+        <div class="sc-foot"><span>B.E. — ECE</span><span>Thapar Institute</span></div>
       </div>
     </div>
 
